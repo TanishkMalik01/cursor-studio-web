@@ -17,9 +17,11 @@ import {
   exportLinuxThemeZip,
   exportPortableCursorPackZip,
   exportSingleCur,
+  importCursorBytes,
   importCursorFiles,
   triggerDownload,
 } from './engine/packExporter';
+import { fetchCursorUrl } from './engine/urlFetcher';
 import {
   type CursorItem,
   DEFAULT_SETTINGS,
@@ -40,6 +42,7 @@ export const App: React.FC = () => {
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null);
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [dragTarget, setDragTarget] = useState<string | null>(null);
+  const [urlInput, setUrlInput] = useState('');
 
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -178,6 +181,30 @@ export const App: React.FC = () => {
       setStatus({ kind: 'ok', message: result.note });
     } catch (err) {
       setStatus({ kind: 'error', message: err instanceof Error ? err.message : 'Failed to import files.' });
+    } finally {
+      setBusyLabel(null);
+    }
+  };
+
+  const handleFetchUrl = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const target = urlInput.trim();
+    if (!target) return;
+    try {
+      setStatus(null);
+      const fetched = await fetchCursorUrl(target, (label) => setBusyLabel(label));
+      setBusyLabel('Unpacking & decoding…');
+      const result = await importCursorBytes(fetched.files, fetched.suggestedName);
+      setItems(result.items);
+      if (result.suggestedSettings) {
+        setSettings((prev) => ({ ...prev, ...result.suggestedSettings }));
+      }
+      setMode(result.detectedMode);
+      const firstActive = result.items.find((i) => i.role !== 'skip') ?? result.items[0];
+      setSelectedItemId(firstActive?.id ?? null);
+      setStatus({ kind: 'ok', message: `${fetched.sourceNote} ${result.note}` });
+    } catch (err) {
+      setStatus({ kind: 'error', message: err instanceof Error ? err.message : 'Failed to fetch cursor URL.' });
     } finally {
       setBusyLabel(null);
     }
@@ -333,7 +360,7 @@ export const App: React.FC = () => {
               ref={importInputRef}
               type="file"
               multiple
-              accept=".zip,.inf,.cur,.ani,.ico,.png,.jpg,.jpeg,.webp,.bmp,.svg,.gif,.json"
+              accept=".zip,.tar,.tgz,.gz,.inf,.cur,.ani,.ico,.png,.jpg,.jpeg,.webp,.bmp,.svg,.gif,.json"
               className="sr-only"
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0) {
@@ -600,7 +627,7 @@ export const App: React.FC = () => {
           <div className="rail-section">
             <span className="section-label">Privacy &amp; Format</span>
             <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
-              Every bitmap, <code>.cur</code>, <code>.ani</code>, XCursor binary, and Hyprcursor <code>.hlc</code> is encoded directly in browser memory. Nothing is sent to a server.
+              Local files, bitmaps, XCursor binaries, and Hyprcursor <code>.hlc</code> packs are built directly in browser memory. Pasted URLs pass through this site&apos;s edge resolver only to bypass CORS and are never stored.
             </p>
           </div>
         </aside>
@@ -610,7 +637,7 @@ export const App: React.FC = () => {
             <div className="intro-copy">
               <h1>Build Linux cursors from any image or Windows pack.</h1>
               <p>
-                Drop PNG, SVG, GIF, WebP, or Windows <code>.cur</code>/<code>.ani</code> files, place the exact click tip, test live hover motion, and export real XCursor and Hyprcursor themes.
+                Drop PNG, SVG, GIF, WebP, or Windows <code>.cur</code>/<code>.ani</code> files, paste any cursor URL, place the exact click tip, and export real XCursor and Hyprcursor themes.
               </p>
             </div>
             <div className="intro-stats">
@@ -624,10 +651,47 @@ export const App: React.FC = () => {
               </div>
               <div className="stat-block">
                 <strong>0 KB</strong>
-                Uploaded
+                Stored
               </div>
             </div>
           </div>
+
+          <form className="url-bar" onSubmit={handleFetchUrl} aria-label="Fetch cursor from URL">
+            <div className="url-bar-row">
+              <label htmlFor="cursor-url-input" className="url-bar-label">
+                Fetch URL
+              </label>
+              <input
+                id="cursor-url-input"
+                type="url"
+                className="url-bar-input"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="https://github.com/user/repo or https://www.gnome-look.org/p/... or direct .zip / .tar.gz / .cur / image"
+                disabled={busyLabel !== null}
+              />
+              {urlInput && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => setUrlInput('')}
+                  disabled={busyLabel !== null}
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="submit"
+                className="btn btn-sm btn-primary"
+                disabled={!urlInput.trim() || busyLabel !== null}
+              >
+                {busyLabel ? 'Working…' : 'Fetch'}
+              </button>
+            </div>
+            <div className="url-bar-hint">
+              Works with GitHub, GitLab, Codeberg, Pling / GNOME-Look / KDE Store, <code>rw-designer.com</code>, Google Drive, Dropbox, direct archives (<code>.zip</code>, <code>.tar.gz</code>), <code>.cur</code>/<code>.ani</code>, images, and cursor webpages.
+            </div>
+          </form>
 
           {status && (
             <div className={`status-banner ${status.kind}`} role="status">

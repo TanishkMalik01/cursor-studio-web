@@ -970,6 +970,54 @@ a {
   border: 0;
 }
 
+.url-bar {
+  border: 1px solid var(--border-strong);
+  background: var(--stage);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.url-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.url-bar-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.url-bar-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  border-radius: 2px;
+  outline: none;
+}
+
+.url-bar-input:focus {
+  border-color: var(--accent);
+  background: var(--stage);
+}
+
+.url-bar-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
 @media (max-width: 1080px) {
   .studio-shell {
     grid-template-columns: 1fr;
@@ -996,5 +1044,13 @@ a {
 
   .pair-grid {
     grid-template-columns: 1fr;
+  }
+
+  .url-bar-row {
+    flex-wrap: wrap;
+  }
+
+  .url-bar-input {
+    flex: 1 1 100%;
   }
 }

@@ -23,6 +23,7 @@ import {
   rgbaToPngBytes,
 } from './imageProcessor';
 import { buildTarGz, type TarEntry } from './tarGzWriter';
+import { gunzipAndUntar, untarSync } from './tarReader';
 import { encodeXCursor, type XCursorInputFrame } from './xcursorWriter';
 
 const PACK_MANIFEST_NAME = 'cursor-pack.json';
@@ -422,25 +423,42 @@ export async function importCursorFiles(files: FileList | File[]): Promise<Impor
   if (list.length === 0) {
     throw new Error('No files selected.');
   }
+  const entries = await Promise.all(
+    list.map(async (file) => ({
+      name: file.name,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    })),
+  );
+  return importCursorBytes(entries);
+}
+
+export async function importCursorBytes(
+  entries: Array<{ name: string; bytes: Uint8Array }>,
+  fallbackName?: string,
+): Promise<ImportResult> {
+  if (entries.length === 0) {
+    throw new Error('No files found.');
+  }
 
   const collectedAssets: Array<{ path: string; bytes: Uint8Array }> = [];
   const infTexts: string[] = [];
   let packManifest: Record<string, unknown> | null = null;
   let packFiles = new Map<string, Uint8Array>();
+  let sawLinuxThemeFiles = false;
+  let sawUnsupportedTar = '';
 
-  const pushZip = (zipBytes: Uint8Array) => {
-    const unzipped = unzipSync(zipBytes);
-    const entries = Object.entries(unzipped);
-    if (entries.length > 512) {
-      throw new Error('Archive has too many files (limit: 512).');
-    }
+  const ingestArchiveFiles = (filesList: Array<{ path: string; bytes: Uint8Array }>) => {
     const localMap = new Map<string, Uint8Array>();
-    for (const [rawPath, bytes] of entries) {
+    for (const { path: rawPath, bytes } of filesList) {
       const cleanPath = rawPath.replace(/\\/g, '/').replace(/^\.\//, '');
       if (!cleanPath || cleanPath.endsWith('/') || cleanPath.includes('..') || cleanPath.startsWith('__MACOSX/')) {
         continue;
       }
-      localMap.set(cleanPath.toLowerCase(), bytes);
+      const lower = cleanPath.toLowerCase();
+      if (lower.endsWith('/index.theme') || lower === 'index.theme' || lower.includes('/cursors/') || lower.includes('/hyprcursors/')) {
+        sawLinuxThemeFiles = true;
+      }
+      localMap.set(lower, bytes);
       const base = baseNameOf(cleanPath).toLowerCase();
       const ext = extOf(base);
       if (base === PACK_MANIFEST_NAME && !packManifest) {
@@ -461,19 +479,50 @@ export async function importCursorFiles(files: FileList | File[]): Promise<Impor
     }
   };
 
-  let suggestedName = '';
-  for (const file of list) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const ext = extOf(file.name);
-    if (ext === 'zip') {
+  let suggestedName = fallbackName ? sanitizeThemeName(fallbackName) : '';
+  for (const file of entries) {
+    const { bytes } = file;
+    const lowerName = file.name.toLowerCase();
+    const ext = extOf(lowerName);
+    if (ext === 'zip' || (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03)) {
       if (!suggestedName) suggestedName = sanitizeThemeName(file.name.replace(/\.zip$/i, '').replace(/-cursor-pack$/i, ''));
-      pushZip(bytes);
+      const unzipped = unzipSync(bytes);
+      const list = Object.entries(unzipped);
+      if (list.length > 512) {
+        throw new Error('Archive has too many files (limit: 512).');
+      }
+      ingestArchiveFiles(list.map(([path, data]) => ({ path, bytes: data })));
+    } else if (
+      lowerName.endsWith('.tar.gz') ||
+      lowerName.endsWith('.tgz') ||
+      (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b)
+    ) {
+      if (!suggestedName) suggestedName = sanitizeThemeName(file.name.replace(/\.(tar\.gz|tgz)$/i, ''));
+      ingestArchiveFiles(await gunzipAndUntar(bytes));
+    } else if (ext === 'tar') {
+      if (!suggestedName) suggestedName = sanitizeThemeName(file.name.replace(/\.tar$/i, ''));
+      ingestArchiveFiles(untarSync(bytes));
+    } else if (lowerName.endsWith('.tar.xz') || lowerName.endsWith('.txz') || lowerName.endsWith('.tar.bz2') || lowerName.endsWith('.tbz2')) {
+      sawUnsupportedTar = file.name;
     } else if (ext === 'inf') {
       infTexts.push(decodeTextAuto(bytes));
-    } else if (file.name.toLowerCase() === PACK_MANIFEST_NAME) {
+    } else if (baseNameOf(lowerName) === PACK_MANIFEST_NAME) {
       packManifest = JSON.parse(decodeTextAuto(bytes)) as Record<string, unknown>;
     } else if (SUPPORTED_EXTS.has(ext)) {
       collectedAssets.push({ path: file.name, bytes });
+    }
+  }
+
+  if (collectedAssets.length === 0 && !packManifest) {
+    if (sawLinuxThemeFiles) {
+      throw new Error(
+        'That archive is already a compiled Linux cursor theme (index.theme + cursors/). Extract it directly into ~/.local/share/icons/ — or use Quickshell Settings → Cursor & icons to install it in one click.',
+      );
+    }
+    if (sawUnsupportedTar) {
+      throw new Error(
+        `Browser import cannot unpack .tar.xz / .tar.bz2 archives yet (${sawUnsupportedTar}). Download a .zip/.tar.gz version, or import it directly in Quickshell Settings.`,
+      );
     }
   }
 
