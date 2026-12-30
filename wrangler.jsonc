@@ -1,0 +1,7 @@
+{
+  "name": "cursor-studio-web",
+  "compatibility_date": "2026-12-30",
+  "assets": {
+    "directory": "./dist"
+  }
+}
