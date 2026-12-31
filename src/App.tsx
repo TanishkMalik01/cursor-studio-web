@@ -463,7 +463,7 @@ export const App: React.FC = () => {
                   data-active={settings.sizePreset === 'standard'}
                   onClick={() => updateSetting('sizePreset', 'standard')}
                 >
-                  16–64px
+                  16–128px
                 </button>
                 <button
                   type="button"
@@ -471,7 +471,7 @@ export const App: React.FC = () => {
                   data-active={settings.sizePreset === 'hidpi'}
                   onClick={() => updateSetting('sizePreset', 'hidpi')}
                 >
-                  HiDPI 16–128
+                  HiDPI 16–256
                 </button>
               </div>
             </div>

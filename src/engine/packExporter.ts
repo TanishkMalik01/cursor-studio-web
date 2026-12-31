@@ -571,7 +571,7 @@ export async function importCursorBytes(
       author: String(packManifest.author ?? ''),
       comment: String(packManifest.comment ?? 'Imported cursor pack'),
       inherits: String(packManifest.inherits ?? 'Bibata-Modern-Classic'),
-      sizePreset: sizesArr.some((s) => Number(s) >= 96) ? 'hidpi' : 'standard',
+      sizePreset: sizesArr.some((s) => Number(s) >= 192) ? 'hidpi' : 'standard',
       scaling: packManifest.scaling === 'nearest' ? 'nearest' : 'bilinear',
       includeHyprcursor: formatsArr.includes('hyprcursor'),
       bgRemove: (['none', 'edge-flood', 'color-key'].includes(String(packManifest.bgRemove))

@@ -85,7 +85,9 @@ export const DEFAULT_SETTINGS: StudioSettings = {
 };
 
 export function targetSizesFor(preset: SizePreset): number[] {
-  return preset === 'hidpi' ? [16, 24, 32, 48, 64, 96, 128] : [16, 24, 32, 48, 64];
+  return preset === 'hidpi'
+    ? [16, 24, 32, 48, 64, 96, 128, 192, 256]
+    : [16, 24, 32, 48, 64, 96, 128];
 }
 
 export function sanitizeThemeName(raw: string): string {
