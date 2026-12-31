@@ -24,7 +24,7 @@ const ARCHIVE_RE = /\.(zip|tar\.gz|tgz|tar|tar\.xz|txz|tar\.bz2|tbz2)(\?|#|$)/i;
 const CURSOR_FILE_RE = /\.(cur|ani)(\?|#|$)/i;
 const IMAGE_FILE_RE = /\.(png|svg|gif|webp|jpe?g|bmp|ico)(\?|#|$)/i;
 const JUNK_IMAGE_RE =
-  /(logo|avatar|favicon|apple-touch|badge|banner|header|footer|button|social|twitter|facebook|discord|patreon|paypal|donate|sponsor|emoji|smiley|screenshot|preview[-_]?(big|lg|large)?|thumb(nail)?|cover|poster|ads?|pixel|track|analytics|1x1)/i;
+  /(logo|avatar|favicon|apple-touch|mask[-_]?icon|og[-_]?image|twitter[-_]?image|icon[-_]?\d+|badge|banner|header|footer|button|social|twitter|facebook|discord|patreon|paypal|donate|sponsor|emoji|smiley|screenshot|preview[-_]?(big|lg|large)?|thumb(nail)?|cover|poster|ads?|pixel|track|analytics|1x1)/i;
 const CURSOR_HINT_RE =
   /(cursor|pointer|arrow|hand|ibeam|text|wait|busy|loading|spinner|crosshair|help|move|resize|size_?|fleur|watch|left_ptr|not[-_]?allowed|forbidden|pencil|grab|zoom|link|normal|alternate|diag|vert|horiz|download|icon)/i;
 
@@ -394,6 +394,22 @@ export function extractCursorCandidates(html: string, baseUrl: string, maxAssets
       category: 'images',
       urls: list,
       note: `Found ${images.size} cursor-related image${images.size === 1 ? '' : 's'} on the page.`,
+    };
+  }
+
+  const hostLower = baseParsed?.hostname.toLowerCase() ?? '';
+  if (hostLower === 'sweezycursors.net' || hostLower === 'www.sweezycursors.net') {
+    return {
+      category: 'none',
+      urls: [],
+      note: 'sweezycursors.net generates cursor downloads in your browser with JavaScript (no direct file link on the page). Open the link, click Download (.zip or .cur), then drop the file here. (sweezy-cursors.com links can be fetched directly.)',
+    };
+  }
+  if (baseParsed?.hash && baseParsed.hash.length > 1) {
+    return {
+      category: 'none',
+      urls: [],
+      note: 'This page uses a client-side JavaScript view (#...) with no direct downloadable cursor files. Download the .zip or .cur in your browser and drop it here.',
     };
   }
 
