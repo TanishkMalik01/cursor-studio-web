@@ -601,6 +601,28 @@ export async function importCursorBytes(
     throw new Error('No supported cursor images (.png, .svg, .gif, .webp, .cur, .ani) found.');
   }
 
+  // Prefer .cur/.ani over companion raster images sharing the same directory and stem
+  // (e.g. Sweezy complete packs bundle both foo--cursor.cur and foo--cursor.png).
+  const winStems = new Set<string>();
+  for (const asset of collectedAssets) {
+    const lower = asset.path.replace(/\\/g, '/').toLowerCase();
+    const ext = extOf(lower);
+    if (ext === 'cur' || ext === 'ani') {
+      const stemPath = lower.slice(0, -(ext.length + 1));
+      winStems.add(stemPath);
+    }
+  }
+  const dedupedAssets =
+    winStems.size > 0
+      ? collectedAssets.filter((asset) => {
+          const lower = asset.path.replace(/\\/g, '/').toLowerCase();
+          const ext = extOf(lower);
+          if (ext === 'cur' || ext === 'ani') return true;
+          const stemPath = ext ? lower.slice(0, -(ext.length + 1)) : lower;
+          return !winStems.has(stemPath);
+        })
+      : collectedAssets;
+
   const infRoleByFilename = new Map<string, string>();
   for (const inf of infTexts) {
     const map = parseWindowsInf(inf);
@@ -610,7 +632,7 @@ export async function importCursorBytes(
   }
 
   const items: CursorItem[] = [];
-  for (const asset of collectedAssets) {
+  for (const asset of dedupedAssets) {
     const base = baseNameOf(asset.path);
     const decoded = await decodeCursorFile(base, asset.bytes);
     const lowerBase = base.toLowerCase();
@@ -650,11 +672,31 @@ export async function importCursorBytes(
   if (items.length === 1 && items[0].role === 'skip') {
     items[0].role = 'default';
     items[0].confidence = 'single';
-  } else if (items.length === 2 && items.every((it) => it.role === 'skip')) {
-    items[0].role = 'default';
-    items[0].confidence = 'pair';
-    items[1].role = 'pointer';
-    items[1].confidence = 'pair';
+  } else if (items.length === 2) {
+    const r0 = items[0].role;
+    const r1 = items[1].role;
+    const pairEligible = [r0, r1].every((r) => r === 'default' || r === 'pointer' || r === 'skip');
+    if (pairEligible) {
+      if (r0 === r1) {
+        // Avoid silently colliding both files into the same slot (leaving the other empty).
+        items[0].role = 'default';
+        items[0].confidence = 'pair';
+        items[1].role = 'pointer';
+        items[1].confidence = 'pair';
+      } else if (r0 === 'default' && r1 === 'skip') {
+        items[1].role = 'pointer';
+        items[1].confidence = 'pair';
+      } else if (r1 === 'default' && r0 === 'skip') {
+        items[0].role = 'pointer';
+        items[0].confidence = 'pair';
+      } else if (r0 === 'pointer' && r1 === 'skip') {
+        items[1].role = 'default';
+        items[1].confidence = 'pair';
+      } else if (r1 === 'pointer' && r0 === 'skip') {
+        items[0].role = 'default';
+        items[0].confidence = 'pair';
+      }
+    }
   }
 
   const detectedMode: StudioMode = items.length <= 2 ? 'two' : 'import';

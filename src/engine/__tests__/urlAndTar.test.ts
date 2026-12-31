@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { guessRoleFromFilename } from '../../data/aliases';
 import {
   extractCursorCandidates,
   normalizeCursorUrl,
@@ -99,6 +100,25 @@ describe('worker/resolver extractCursorCandidates', () => {
     const res4 = extractCursorCandidates(withImages, 'https://example.com/');
     expect(res4.category).toBe('images');
     expect(res4.urls).toEqual(['https://example.com/pack/pointer.png']);
+  });
+
+  it('prefers Sweezy complete-pack, ignores related slugs, and preserves --cursor/--pointer roles', () => {
+    const html = `
+      <a href="/cursor/sukuna-flame-arrow-hand/downloads/windows-cursor/">Cursor</a>
+      <a href="/cursor/sukuna-flame-arrow-hand/downloads/windows-pointer/">Pointer</a>
+      <a href="/cursor/sukuna-flame-arrow-hand/downloads/roblox-cursor/">Roblox</a>
+      <a href="/cursor/sukuna-flame-arrow-hand/downloads/cursor-image/">PNG</a>
+      <a href="/cursor/sukuna-flame-arrow-hand/downloads/complete-pack/">Pack</a>
+      <a href="/cursor/other-cursor/downloads/windows-cursor/">Other</a>
+    `;
+    const res = extractCursorCandidates(html, 'https://sweezy-cursors.com/cursor/sukuna-flame-arrow-hand/');
+    expect(res.category).toBe('archive');
+    expect(res.urls).toEqual(['https://sweezy-cursors.com/cursor/sukuna-flame-arrow-hand/downloads/complete-pack/']);
+
+    expect(guessRoleFromFilename('jujutsu-kaisen-sukuna-flame-arrow-hand--cursor-image.png').role).toBe('default');
+    expect(guessRoleFromFilename('jujutsu-kaisen-sukuna-flame-arrow-hand--pointer-image.png').role).toBe('pointer');
+    expect(guessRoleFromFilename('Jujutsu Kaisen Sukuna Flame Arrow & Hand Cursor--cursor--SweezyCursors.cur').role).toBe('default');
+    expect(guessRoleFromFilename('Jujutsu Kaisen Sukuna Flame Arrow & Hand Cursor--pointer--SweezyCursors.cur').role).toBe('pointer');
   });
 });
 

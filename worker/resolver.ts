@@ -260,6 +260,15 @@ export function extractCursorCandidates(html: string, baseUrl: string, maxAssets
   const cssCursors = new Set<string>();
   const images = new Set<string>();
 
+  const baseParsed = (() => {
+    try {
+      return new URL(baseUrl);
+    } catch {
+      return null;
+    }
+  })();
+  const baseSlugMatch = baseParsed ? baseParsed.pathname.toLowerCase().match(/^(\/cursor\/[^/]+\/)/) : null;
+
   const pushCandidate = (raw: string, source: 'href' | 'src' | 'css' | 'inline', hintText = '') => {
     const full = resolveRelative(raw, baseUrl);
     if (!full) return;
@@ -270,10 +279,29 @@ export function extractCursorCandidates(html: string, baseUrl: string, maxAssets
       return;
     }
     const target = parsed.toString();
+    const pathnameLower = parsed.pathname.toLowerCase();
     const lowerPath = (parsed.pathname + parsed.search).toLowerCase();
 
-    if (ARCHIVE_RE.test(lowerPath)) {
+    // Ignore downloads belonging to a different /cursor/<slug>/ page (related cursors sidebar).
+    if (baseSlugMatch && baseParsed && parsed.hostname.toLowerCase() === baseParsed.hostname.toLowerCase()) {
+      const candSlugMatch = pathnameLower.match(/^(\/cursor\/[^/]+\/)/);
+      if (candSlugMatch && candSlugMatch[1] !== baseSlugMatch[1]) {
+        return;
+      }
+    }
+
+    if (
+      ARCHIVE_RE.test(lowerPath) ||
+      /\/downloads\/(?:complete|full|windows|all|cursor)[-_]?pack\/?$/.test(pathnameLower)
+    ) {
       archives.add(target);
+      return;
+    }
+    if (/\/downloads\/(?:roblox|cursor[-_]image|pointer[-_]image)/.test(pathnameLower)) {
+      return;
+    }
+    if (/\/downloads\/(?:windows[-_]?)?(?:cursor|pointer)\/?$/.test(pathnameLower)) {
+      cursorFiles.add(target);
       return;
     }
     if (
@@ -326,13 +354,14 @@ export function extractCursorCandidates(html: string, baseUrl: string, maxAssets
     pushCandidate(raw, 'inline');
   }
 
-  // Sort archives so browser-native formats (.zip, .tar.gz, .tgz, .tar) come ahead of .tar.xz/.tar.bz2
+  // Sort archives so complete-pack & browser-native formats (.zip, .tar.gz, .tgz, .tar) come ahead of .tar.xz/.tar.bz2
   const archiveScore = (u: string) => {
     const l = u.toLowerCase();
-    if (/\.zip(\?|#|$)/.test(l)) return 0;
-    if (/\.(tar\.gz|tgz)(\?|#|$)/.test(l)) return 1;
-    if (/\.tar(\?|#|$)/.test(l)) return 2;
-    return 3;
+    if (/complete[-_]?pack|full[-_]?pack/.test(l)) return 0;
+    if (/\.zip(\?|#|$)/.test(l)) return 1;
+    if (/\.(tar\.gz|tgz)(\?|#|$)/.test(l)) return 2;
+    if (/\.tar(\?|#|$)/.test(l)) return 3;
+    return 4;
   };
 
   if (archives.size > 0) {

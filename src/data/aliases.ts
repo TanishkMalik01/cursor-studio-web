@@ -45,6 +45,12 @@ export const EXTRA_ROLE_IDS = [
 export function guessRoleFromFilename(filename: string): { role: string; confidence: 'filename' | 'unknown' } {
   const dot = filename.lastIndexOf('.');
   const stem = (dot >= 0 ? filename.slice(0, dot) : filename).toLowerCase();
+  if (/--(cursor|normal|arrow)(?:--|-image|-icon|$)/.test(stem)) {
+    return { role: 'default', confidence: 'filename' };
+  }
+  if (/--(pointer|link|hand)(?:--|-image|-icon|$)/.test(stem)) {
+    return { role: 'pointer', confidence: 'filename' };
+  }
   for (const rule of CURSOR_ALIASES.filenamePatterns) {
     if (new RegExp(rule.pattern).test(stem)) {
       return { role: rule.role, confidence: 'filename' };
