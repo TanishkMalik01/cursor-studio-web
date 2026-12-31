@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasHotspotEditor } from './components/CanvasHotspotEditor';
 import { ExportBar } from './components/ExportBar';
 import { HoverPlayground, type LiveCssCursor } from './components/HoverPlayground';
@@ -34,7 +34,16 @@ function makeLocalId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function getInitialTheme(): 'light' | 'dark' {
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement.dataset.theme;
+    if (attr === 'dark' || attr === 'light') return attr;
+  }
+  return 'light';
+}
+
 export const App: React.FC = () => {
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [mode, setMode] = useState<StudioMode>('two');
   const [settings, setSettings] = useState<StudioSettings>(DEFAULT_SETTINGS);
   const [items, setItems] = useState<CursorItem[]>([]);
@@ -45,6 +54,15 @@ export const App: React.FC = () => {
   const [urlInput, setUrlInput] = useState('');
 
   const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('cursor-studio-theme', theme);
+    } catch {
+      // storage unavailable
+    }
+  }, [theme]);
 
   const updateSetting = <K extends keyof StudioSettings>(key: K, value: StudioSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -307,8 +325,8 @@ export const App: React.FC = () => {
           <div className="brand-group">
             <div className="brand-mark">
               <svg className="brand-cross" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M4 3 L4 16 L8.5 12 L11.5 17 L13.8 15.6 L10.8 10.7 L16 10.7 Z" fill="#151514" />
-                <circle cx="4.5" cy="3.5" r="2.2" fill="#D1432A" />
+                <path d="M4 3 L4 16 L8.5 12 L11.5 17 L13.8 15.6 L10.8 10.7 L16 10.7 Z" fill="currentColor" />
+                <circle cx="4.5" cy="3.5" r="2.2" fill="var(--accent)" />
               </svg>
               Cursor Studio
             </div>
@@ -346,6 +364,15 @@ export const App: React.FC = () => {
           </div>
 
           <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={theme === 'dark'}
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
             <button type="button" className="btn btn-sm" onClick={handleLoadSample}>
               Try sample cursors
             </button>
