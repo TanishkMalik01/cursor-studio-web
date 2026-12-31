@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { guessRoleFromFilename } from '../../data/aliases';
 import {
   extractCursorCandidates,
+  extractSweezyNetSvgs,
   normalizeCursorUrl,
   parsePlingContentId,
   validatePublicUrl,
@@ -121,19 +122,30 @@ describe('worker/resolver extractCursorCandidates', () => {
     expect(guessRoleFromFilename('Jujutsu Kaisen Sukuna Flame Arrow & Hand Cursor--pointer--SweezyCursors.cur').role).toBe('pointer');
   });
 
-  it('ignores og-image/icon-512 and explains JS-generated sweezycursors.net links', () => {
+  it('ignores og-image/icon-512 and renders sweezycursors.net/#cursor-<id> packs as vector SVGs', () => {
     const spaHtml = `
       <html><head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <img src="/og-image.png" alt="cursor preview" />
         <img src="/icon-512.png" alt="cursor icon" />
-      </head><body></body></html>
+      </head><body>
+        <script>const PACKS = [{id:'sakura-breeze',n:'Sakura Breeze',cat:'Anime',e:'sakura',c:['#FFC4DD','#FF5D8F']}];</script>
+      </body></html>
     `;
     const res = extractCursorCandidates(spaHtml, 'https://sweezycursors.net/#cursor-sakura-breeze');
     expect(res.category).toBe('none');
     expect(res.urls).toEqual([]);
     expect(res.note).toContain('sweezycursors.net');
-    expect(res.note).toContain('JavaScript');
+
+    const svgs = extractSweezyNetSvgs(spaHtml, 'https://sweezycursors.net/#cursor-sakura-breeze');
+    expect(svgs).not.toBeNull();
+    expect(svgs?.suggestedName).toBe('Sakura-Breeze');
+    expect(svgs?.inlineAssets.map((a) => a.name)).toEqual([
+      'sakura-breeze--cursor.svg',
+      'sakura-breeze--pointer.svg',
+    ]);
+    expect(svgs?.inlineAssets[0].text).toContain('#FFC4DD');
+    expect(svgs?.inlineAssets[1].text).toContain('<svg');
   });
 });
 

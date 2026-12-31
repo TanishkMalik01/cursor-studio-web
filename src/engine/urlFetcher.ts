@@ -18,7 +18,12 @@ export interface RemoteFetchResult {
 interface ResolveApiResponse {
   error?: string;
   sourceNote?: string;
+  suggestedName?: string;
   category?: string;
+  inlineAssets?: Array<{
+    name: string;
+    text: string;
+  }>;
   assets?: Array<{
     name?: string;
     url: string;
@@ -111,6 +116,18 @@ export async function fetchCursorUrl(
   const data = (await resolveResp.json().catch(() => ({}))) as ResolveApiResponse;
   if (!resolveResp.ok) {
     throw new Error(data.error || `Failed to resolve URL (HTTP ${resolveResp.status}).`);
+  }
+
+  if (data.inlineAssets && data.inlineAssets.length > 0) {
+    const encoder = new TextEncoder();
+    return {
+      files: data.inlineAssets.map((a) => ({
+        name: a.name,
+        bytes: encoder.encode(a.text),
+      })),
+      sourceNote: data.sourceNote || `Rendered ${data.inlineAssets.length} vector cursor SVGs.`,
+      suggestedName: data.suggestedName ?? suggestedThemeNameFromUrl(trimmed),
+    };
   }
 
   const assets = data.assets ?? [];

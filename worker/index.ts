@@ -5,6 +5,7 @@
 
 import {
   extractCursorCandidates,
+  extractSweezyNetSvgs,
   looksLikeHtml,
   normalizeCursorUrl,
   parsePlingContentId,
@@ -224,6 +225,15 @@ async function handleResolve(request: Request, reqUrl: URL): Promise<Response> {
       pos += c.byteLength;
     }
     const html = new TextDecoder('utf-8', { fatal: false }).decode(htmlBytes);
+    const sweezy = extractSweezyNetSvgs(html, initial.toString());
+    if (sweezy) {
+      return json({
+        sourceNote: sweezy.sourceNote,
+        suggestedName: sweezy.suggestedName,
+        category: 'sweezy-net-svg',
+        inlineAssets: sweezy.inlineAssets,
+      });
+    }
     const extracted = extractCursorCandidates(html, finalUrl, MAX_ASSETS);
     if (extracted.urls.length === 0) {
       return json({ error: extracted.note }, 404);
