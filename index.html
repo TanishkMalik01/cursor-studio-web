@@ -3,11 +3,77 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cursor Studio — Image &amp; Windows Cursor Converter for Linux</title>
+    <title>Cursor Studio — Convert Images &amp; Windows Cursors for Linux</title>
     <meta
       name="description"
-      content="Convert any image, GIF, SVG, or Windows .cur/.ani cursor pack into multi-size Linux XCursor and Hyprcursor themes directly in your browser. Zero uploads."
+      content="Convert PNG, JPG, WebP, SVG, animated GIF, or Windows .cur/.ani/.zip cursor packs into multi-size Linux XCursor and Hyprcursor themes in your browser. Zero file uploads."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://cursor-studio-web.tanishkmalik73.workers.dev/" />
+    <!-- Google Search Console: paste your HTML tag verification meta line right below this comment -->
+
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Cursor Studio" />
+    <meta property="og:title" content="Cursor Studio — Convert Images &amp; Windows Cursors for Linux" />
+    <meta
+      property="og:description"
+      content="Turn PNG, SVG, GIF, or Windows .cur/.ani cursor packs into multi-size XCursor and Hyprcursor themes directly in your browser. Free, open source, zero uploads."
+    />
+    <meta property="og:url" content="https://cursor-studio-web.tanishkmalik73.workers.dev/" />
+    <meta property="og:image" content="https://cursor-studio-web.tanishkmalik73.workers.dev/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cursor Studio — Convert images and Windows cursors to Linux XCursor and Hyprcursor themes" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Cursor Studio — Convert Images &amp; Windows Cursors for Linux" />
+    <meta
+      name="twitter:description"
+      content="Turn PNG, SVG, GIF, or Windows .cur/.ani cursor packs into multi-size XCursor and Hyprcursor themes directly in your browser."
+    />
+    <meta name="twitter:image" content="https://cursor-studio-web.tanishkmalik73.workers.dev/og-image.png" />
+    <meta name="twitter:image:alt" content="Cursor Studio web converter preview" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Cursor Studio",
+        "url": "https://cursor-studio-web.tanishkmalik73.workers.dev/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web Browser (outputs themes for Linux X11, Wayland, and Hyprland)",
+        "description": "Browser-based converter that turns PNG, JPG, WebP, SVG, animated GIF, and Windows .cur/.ani/.zip cursor packs into multi-size Linux XCursor and Hyprcursor themes.",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Convert PNG, JPG, WebP, SVG, and animated GIF to XCursor and Hyprcursor themes",
+          "Decode Windows .cur, .ani, and Install.inf cursor packs",
+          "Fetch cursor packs and files from public URLs",
+          "Interactive hotspot editor and live CSS cursor playground",
+          "Export Linux .tar.gz themes, .zip with install.sh, portable cursor-pack.json packs, and Windows .cur files"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "Tanishk Malik",
+          "url": "https://github.com/TanishkMalik01"
+        },
+        "codeRepository": "https://github.com/TanishkMalik01/cursor-studio-web"
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -29,6 +95,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:640px;margin:48px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.6;">
+        <h1>Cursor Studio — Image &amp; Windows Cursor Converter for Linux</h1>
+        <p>
+          Convert PNG, JPG, WebP, SVG, animated GIF, or Windows .cur, .ani, and Install.inf cursor packs into
+          multi-size Linux XCursor and Hyprcursor themes directly in your browser. Enable JavaScript to use the
+          interactive hotspot editor, live preview playground, and archive exporter.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

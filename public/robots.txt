@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://cursor-studio-web.tanishkmalik73.workers.dev/sitemap.xml

@@ -1,0 +1,17 @@
+{
+  "name": "Cursor Studio",
+  "short_name": "Cursor Studio",
+  "description": "Convert images, GIFs, SVGs, and Windows .cur/.ani cursor packs into Linux XCursor and Hyprcursor themes in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5F0",
+  "theme_color": "#D1432A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
